@@ -43,8 +43,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 BRIDGE_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(BRIDGE_DIR)          # the folder that contains backend, data, web
 WEB_DIR = os.path.join(PROJECT_ROOT, "web")
-HOST = "127.0.0.1"                                  # only this computer can connect
-PORT = 8000
+HOST = os.environ.get("HOST", "127.0.0.1")          # 127.0.0.1 locally; 0.0.0.0 on Render
+PORT = int(os.environ.get("PORT", "8000"))           # Render sets PORT itself
 READY_TIMEOUT_SECONDS = 10                          # how long we wait for the READY line
 REPLY_TIMEOUT_SECONDS = 15                          # how long we wait for one engine reply
 MAX_BODY_BYTES = 4096                               # a command line is tiny; refuse anything bigger
@@ -186,6 +186,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Access-Control-Allow-Origin", "*")   # lets the Vercel page call this server
         self.end_headers()
         self.wfile.write(body)
 
@@ -211,6 +212,14 @@ class Handler(BaseHTTPRequestHandler):
             content_type += "; charset=utf-8"
         with open(full, "rb") as f:
             self.send_bytes(200, content_type, f.read())
+
+    # ---- OPTIONS: browser pre-check before a cross-site POST (CORS)
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
 
     # ---- POST /api: one command in, one JSON line out
     def do_POST(self):
