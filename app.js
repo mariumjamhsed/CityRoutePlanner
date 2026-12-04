@@ -16,9 +16,14 @@ let lastRoute = null;                        // last successful ROUTE_* command,
 
 // ------------------------------------------------------------------ helpers
 // Sends one command to the bridge. Always returns an object with "ok".
+// On Vercel the page and the engine live on different sites, so set API_URL to
+// your Render address. Locally (served by server.py) it stays '/api'.
+const API_URL = location.hostname.endsWith('vercel.app')
+  ? 'https://city-route-planner.onrender.com/api'
+  : '/api';
 async function api(cmd) {
   try {
-    const res = await fetch('/api', { method: 'POST', body: cmd });
+    const res = await fetch(API_URL, { method: 'POST', body: cmd });
     return await res.json();
   } catch (e) {
     return { ok: false, error: 'Cannot reach the server. Is bridge/server.py running?' };
